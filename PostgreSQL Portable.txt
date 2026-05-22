@@ -1,0 +1,669 @@
+
+'postgres' connected on port 5432. Type \q to quit and shutdown the server.
+
+psql (10.4)
+Saisissez « help » pour l'aide.
+
+postgres=# CREATE DATABASE campaigniq;
+CREATE DATABASE
+postgres=# \c campaigniq
+Vous êtes maintenant connecté à la base de données « campaigniq » en tant qu'utilisateur « postgres ».
+campaigniq=#
+campaigniq=#
+campaigniq=# \dt
+            Liste des relations
+ Schéma |    Nom    | Type  | Propriétaire
+--------+-----------+-------+--------------
+ public | campaigns | table | postgres
+(1 ligne)
+
+
+campaigniq=# SELECT COUNT(*) FROM campaigns;
+ count
+-------
+  4790
+(1 ligne)
+
+
+campaigniq=# SELECT channel, COUNT(*), ROUND(AVG(roas)::numeric, 2) AS roas_moyen FROM campaigns GROUPBY channel ORDER BY roas_moyen DESC;
+ channel | count | roas_moyen
+---------+-------+------------
+ search  |  1206 |      13.52
+ email   |  1185 |      11.67
+ social  |  1166 |       2.63
+ display |  1233 |       0.30
+(4 lignes)
+
+
+campaigniq=# SELECT channel, COUNT(*), ROUND(AVG(roas)::numeric, 2) AS roas_moyen FROM campaigns GROUPBY channel ORDER BY roas_moyen DESC
+campaigniq-# ;
+ channel | count | roas_moyen
+---------+-------+------------
+ search  |  1206 |      13.52
+ email   |  1185 |      11.67
+ social  |  1166 |       2.63
+ display |  1233 |       0.30
+(4 lignes)
+
+
+campaigniq=# SELECT channel, COUNT(*), ROUND(AVG(roas)::numeric, 2) AS roas_moyen
+campaigniq-# FROM campaigns
+campaigniq-# GROUP BY channel
+campaigniq-# ORDER BY roas_moyen DESC;
+ channel | count | roas_moyen
+---------+-------+------------
+ search  |  1206 |      13.52
+ email   |  1185 |      11.67
+ social  |  1166 |       2.63
+ display |  1233 |       0.30
+(4 lignes)
+
+
+campaigniq=# \dt
+            Liste des relations
+ Schéma |    Nom    | Type  | Propriétaire
+--------+-----------+-------+--------------
+ public | campaigns | table | postgres
+ public | quotes    | table | postgres
+(2 lignes)
+
+
+campaigniq=# SELECT COUNT(*) FROM quotes;
+ count
+-------
+   100
+(1 ligne)
+
+
+campaigniq=# SELECT * FROM quotes LIMIT 3;
+ page |                                                               texte                                   |     auteur      |                     tags
+------+-----------------------------------------------------------------------------------------------------------------------------------+-----------------+----------------------------------------------
+    1 | The world as we have created it is a process of our thinking. It cannot be changed without changing our thinking.                 | Albert Einstein | change, deep-thoughts, thinking, world
+    1 | It is our choices, Harry, that show what we truly are, far more than our abilities.                                   | J.K. Rowling    | abilities, choices
+    1 | There are only two ways to live your life. One is as though nothing is a miracle. The other isas though everything is a miracle. | Albert Einstein | inspirational, life, live, miracle, miracles
+(3 lignes)
+
+
+campaigniq=# SELECT COUNT(*) FROM rapport_hebdo;
+ count
+-------
+     5
+(1 ligne)
+
+
+campaigniq=# SELECT country, revenue_eur, revenue_usd, temperature_c, date_rapport
+campaigniq-# FROM rapport_hebdo
+campaigniq-# ORDER BY revenue_eur DESC;
+   country   | revenue_eur | revenue_usd | temperature_c | date_rapport
+-------------+-------------+-------------+---------------+--------------
+ Italy       |   127052.85 |   147635.41 |          20.3 | 2026-05-20
+ France      |    60895.92 |    70761.06 |          16.3 | 2026-05-20
+ Spain       |    56748.81 |    65942.12 |          20.4 | 2026-05-20
+ Netherlands |     56300.1 |    65420.72 |          13.7 | 2026-05-20
+ Germany     |    22400.51 |    26029.39 |          16.9 | 2026-05-20
+(5 lignes)
+
+
+campaigniq=# SELECT * FROM rapport_hebdo
+campaigniq-# SELECT * FROM rapport_hebdo;
+ERROR:  syntax error at or near "SELECT"
+LINE 2: SELECT * FROM rapport_hebdo;
+        ^
+campaigniq=# SELECT * FROM rapport_hebdo;
+   country   | nb_campagnes | spend_eur | revenue_eur | conversions | roas_moyen | spend_usd | revenue_usd | temperature_c | precipitation_mm | taux_eur_usd | date_rapport
+-------------+--------------+-----------+-------------+-------------+------------+-----------+-------------+---------------+------------------+--------------+--------------
+ Italy       |           15 |  27369.13 |   127052.85 |        1163 |       9.44 |  31802.93 |   147635.41 |          20.3 |                0 |        1.162 | 2026-05-20
+ France      |           11 |   12441.5 |    60895.92 |         512 |       6.82 |  14457.02 |    70761.06 |          16.3 |                0 |        1.162 | 2026-05-20
+ Spain       |           16 |  23280.26 |    56748.81 |         503 |       3.02 |  27051.66 |    65942.12 |          20.4 |                0 |        1.162 | 2026-05-20
+ Netherlands |           11 |   15949.9 |     56300.1 |         564 |       6.47 |  18533.78 |    65420.72 |          13.7 |              0.2 |        1.162 | 2026-05-20
+ Germany     |            5 |   4665.59 |    22400.51 |         198 |        7.5 |   5421.42 |    26029.39 |          16.9 |                0 |        1.162 | 2026-05-20
+(5 lignes)
+
+
+campaigniq=# SELECT COUNT(*) FROM retail;
+ count
+--------
+ 805549
+(1 ligne)
+
+
+campaigniq=# SELECT * FROM retail LIMIT 5;
+ invoice | stock_code |             description             | quantity |    invoice_date     | unit_price | customer_id |    country     | total_price
+---------+------------+-------------------------------------+----------+---------------------+------------+-------------+----------------+-------------
+  489434 | 85048      | 15CM CHRISTMAS GLASS BALL 20 LIGHTS |       12 | 2009-12-01 07:45:00 |       6.95 |       13085 | United Kingdom |        83.4
+  489434 | 79323P     | PINK CHERRY LIGHTS                  |       12 | 2009-12-01 07:45:00 |       6.75 |       13085 | United Kingdom |          81
+  489434 | 79323W     |  WHITE CHERRY LIGHTS                |       12 | 2009-12-01 07:45:00 |       6.75 |       13085 | United Kingdom |          81
+  489434 | 22041      | RECORD FRAME 7" SINGLE SIZE         |       48 | 2009-12-01 07:45:00 |        2.1 |       13085 | United Kingdom |       100.8
+  489434 | 21232      | STRAWBERRY CERAMIC TRINKET BOX      |       24 | 2009-12-01 07:45:00 |       1.25 |       13085 | United Kingdom |          30
+(5 lignes)
+
+
+campaigniq=# SELECT MIN(invoice_date), MAX(invoice_date) FROM retail;
+         min         |         max
+---------------------+---------------------
+ 2009-12-01 07:45:00 | 2011-12-09 12:50:00
+(1 ligne)
+
+
+campaigniq=# SELECT COUNT(DISTINCT customer_id) FROM retail;
+ count
+-------
+  5878
+(1 ligne)
+
+
+campaigniq=# SELECT COUNT(DISTINCT country) FROM retail;
+ count
+-------
+    41
+(1 ligne)
+
+
+campaigniq=# SELECT country,
+campaigniq-# COUNT(DISTINCT invoice) AS nb_factures,
+campaigniq-# COUNT(DISTINCT customer_id) AS nb_clients,
+campaigniq-# ROUND(SUM(total_price)::numeric, 2) AS ca_total
+campaigniq-# FROM retail
+campaigniq-# GROUP BY country
+campaigniq-# ORDER BY ca_total DESC
+campaigniq-# LIMIT 10;
+    country     | nb_factures | nb_clients |  ca_total
+----------------+-------------+------------+-------------
+ United Kingdom |       33541 |       5350 | 14723147.50
+ EIRE           |         567 |          5 |   621631.11
+ Netherlands    |         228 |         22 |   554232.34
+ Germany        |         789 |        107 |   431262.46
+ France         |         614 |         95 |   355257.47
+ Australia      |          95 |         15 |   169968.11
+ Spain          |         154 |         41 |   109178.53
+ Switzerland    |          90 |         22 |   100365.34
+ Sweden         |         104 |         19 |    91549.72
+ Denmark        |          43 |         12 |    69862.19
+(10 lignes)
+
+
+campaigniq=# SELECT DATE_TRUNC('month', invoice_date) AS mois,
+campaigniq-# ROUND(SUM(total_price)::numeric, 2) AS ca_mensuel,
+campaigniq-# COUNT(DISTINCT customer_id) AS clients_actifs
+campaigniq-# FROM retail
+campaigniq-# GROUP BY DATE_TRUNC('month', invoice_date)
+campaigniq-# ORDER BY mois;
+        mois         | ca_mensuel | clients_actifs
+---------------------+------------+----------------
+ 2009-12-01 00:00:00 |  686654.16 |            955
+ 2010-01-01 00:00:00 |  557319.06 |            720
+ 2010-02-01 00:00:00 |  506371.06 |            772
+ 2010-03-01 00:00:00 |  699608.99 |           1057
+ 2010-04-01 00:00:00 |  594609.19 |            942
+ 2010-05-01 00:00:00 |  599985.79 |            966
+ 2010-06-01 00:00:00 |  639066.58 |           1041
+ 2010-07-01 00:00:00 |  591636.74 |            928
+ 2010-08-01 00:00:00 |  604242.65 |            911
+ 2010-09-01 00:00:00 |  831615.00 |           1145
+ 2010-10-01 00:00:00 | 1036680.00 |           1497
+ 2010-11-01 00:00:00 | 1172336.04 |           1607
+ 2010-12-01 00:00:00 |  884591.89 |            885
+ 2011-01-01 00:00:00 |  569445.04 |            741
+ 2011-02-01 00:00:00 |  447137.35 |            758
+ 2011-03-01 00:00:00 |  595500.76 |            974
+ 2011-04-01 00:00:00 |  469200.36 |            856
+ 2011-05-01 00:00:00 |  678594.56 |           1056
+ 2011-06-01 00:00:00 |  661213.69 |            991
+ 2011-07-01 00:00:00 |  600091.01 |            949
+ 2011-08-01 00:00:00 |  645343.90 |            935
+ 2011-09-01 00:00:00 |  952838.38 |           1266
+ 2011-10-01 00:00:00 | 1039318.79 |           1364
+ 2011-11-01 00:00:00 | 1161817.38 |           1664
+ 2011-12-01 00:00:00 |  518210.79 |            615
+(25 lignes)
+
+
+campaigniq=# WITH ca_produits AS (
+campaigniq(#     SELECT stock_code,
+campaigniq(#     description,
+campaigniq(#     country,
+campaigniq(#     ROUND(SUM(total_price)::numeric, 2) AS ca_produit
+campaigniq(#     FROM retail
+campaigniq(#     GROUP BY stock_code, description, country
+campaigniq(# ),
+campaigniq-# top_par_pays AS (
+campaigniq(#     SELECT *,
+campaigniq(#     ROW_NUMBER() OVER (
+campaigniq(#         PARTITION BY country
+campaigniq(#         ORDER BY ca_produit DESC
+campaigniq(#     ) AS rang_dans_pays
+campaigniq(#     FROM ca_produits
+campaigniq(# )
+campaigniq-# SELECT country, stock_code, description, ca_produit, rang_dans_pays
+campaigniq-# FROM top_par_pays
+campaigniq-# WHERE rang_dans_pays <= 3
+campaigniq-# ORDER BY country, rang_dans_pays;
+       country        | stock_code |             description             | ca_produit | rang_dans_pays----------------------+------------+-------------------------------------+------------+---------------- Australia            | 23084      | RABBIT NIGHT LIGHT                  |    3375.84 |              1
+ Australia            | 22423      | REGENCY CAKESTAND 3 TIER            |    2930.70 |              2
+ Australia            | 21731      | RED TOADSTOOL LED NIGHT LIGHT       |    2464.20 |              3
+ Austria              | POST       | POSTAGE                             |    3056.00 |              1
+ Austria              | 15056N     | EDWARDIAN PARASOL NATURAL           |     654.00 |              2
+ Austria              | 20679      | EDWARDIAN PARASOL RED               |     582.60 |              3
+ Bahrain              | 23076      | ICE CREAM SUNDAE LIP GLOSS          |     120.00 |              1
+ Bahrain              | 22649      | STRAWBERRY FAIRY CAKE TEAPOT        |      79.20 |              2
+ Bahrain              | 23077      | DOUGHNUT LIP GLOSS                  |      75.00 |              3
+ Belgium              | POST       | POSTAGE                             |    6922.00 |              1
+ Belgium              | M          | Manual                              |    1508.65 |              2
+ Belgium              | 22326      | ROUND SNACK BOXES SET OF4 WOODLAND  |    1429.20 |              3
+ Brazil               | 22423      | REGENCY CAKESTAND 3 TIER            |     175.20 |              1
+ Brazil               | 22722      | SET OF 6 SPICE TINS PANTRY DESIGN   |      82.80 |              2
+ Brazil               | 21430      | SET/3 RED GINGHAM ROSE STORAGE BOX  |      81.36 |              3
+ Canada               | POST       | POSTAGE                             |     550.94 |              1
+ Canada               | 37370      | RETRO COFFEE MUGS ASSORTED          |     534.24 |              2
+ Canada               | 20727      | LUNCH BAG  BLACK SKULL.             |      82.50 |              3
+ Channel Islands      | 51008      | AFGHAN SLIPPER SOCK PAIR            |    1770.00 |              1
+ Channel Islands      | 85099B     | JUMBO BAG RED RETROSPOT             |     955.70 |              2
+ Channel Islands      | 22423      | REGENCY CAKESTAND 3 TIER            |     785.55 |              3
+ Cyprus               | 22423      | REGENCY CAKESTAND 3 TIER            |     949.65 |              1
+ Cyprus               | 85123A     | WHITE HANGING HEART T-LIGHT HOLDER  |     781.65 |              2
+ Cyprus               | 22827      | RUSTIC  SEVENTEEN DRAWER SIDEBOARD  |     580.00 |              3
+ Czech Republic       | 22326      | ROUND SNACK BOXES SET OF4 WOODLAND  |      70.80 |              1
+ Czech Republic       | 84347      | ROTATING SILVER ANGELS T-LIGHT HLDR |      61.20 |              2
+ Czech Republic       | 22231      | JIGSAW TREE WITH BIRDHOUSE          |      52.20 |              3
+ Denmark              | 85220      | SMALL FAIRY CAKE FRIDGE MAGNETS     |    6467.60 |              1
+ Denmark              | 37410      | BLACK AND WHITE PAISLEY FLOWER MUG  |    2516.40 |              2
+ Denmark              | POST       | POSTAGE                             |    1302.00 |              3
+ EIRE                 | M          | Manual                              |   19558.11 |              1
+ EIRE                 | 22423      | REGENCY CAKESTAND 3 TIER            |   15067.05 |              2
+ EIRE                 | C2         | CARRIAGE                            |    9125.00 |              3
+ European Community   | POST       | POSTAGE                             |     141.00 |              1
+ European Community   | 22843      | BISCUIT TIN VINTAGE GREEN           |      54.00 |              2
+ European Community   | 22842      | BISCUIT TIN VINTAGE RED             |      54.00 |              3
+ Finland              | POST       | POSTAGE                             |    4131.00 |              1
+ Finland              | 84997D     | CHILDRENS CUTLERY POLKADOT PINK     |    1819.20 |              2
+ Finland              | 84997C     | CHILDRENS CUTLERY POLKADOT BLUE     |    1187.40 |              3
+ France               | POST       | POSTAGE                             |   25030.00 |              1
+ France               | M          | Manual                              |   14513.07 |              2
+ France               | 23084      | RABBIT NIGHT LIGHT                  |    7234.24 |              3
+ Germany              | POST       | POSTAGE                             |   39231.20 |              1
+ Germany              | 22423      | REGENCY CAKESTAND 3 TIER            |   13599.90 |              2
+ Germany              | 22326      | ROUND SNACK BOXES SET OF4 WOODLAND  |    7867.30 |              3
+ Greece               | 85123A     | WHITE HANGING HEART T-LIGHT HOLDER  |     408.00 |              1
+ Greece               | POST       | POSTAGE                             |     385.00 |              2
+ Greece               | 48129      | DOORMAT TOPIARY                     |     285.90 |              3
+ Iceland              | 84558A     | 3D DOG PICTURE PLAYING CARDS        |     460.20 |              1
+ Iceland              | 23076      | ICE CREAM SUNDAE LIP GLOSS          |     249.60 |              2
+ Iceland              | 22423      | REGENCY CAKESTAND 3 TIER            |     229.50 |              3
+ Israel               | 22423      | REGENCY CAKESTAND 3 TIER            |     726.30 |              1
+ Israel               | 22326      | ROUND SNACK BOXES SET OF4 WOODLAND  |     280.20 |              2
+ Israel               | 22192      | BLUE DINER WALL CLOCK               |     275.40 |              3
+ Italy                | POST       | POSTAGE                             |    3187.00 |              1
+ Italy                | 22847      | BREAD BIN DINER STYLE IVORY         |     400.70 |              2
+ Italy                | 51014A     | FEATHER PEN,HOT PINK                |     300.96 |              3
+ Japan                | 22328      | ROUND SNACK BOXES SET OF 4 FRUITS   |    7633.05 |              1
+ Japan                | 23084      | RABBIT NIGHT LIGHT                  |    6100.32 |              2
+ Japan                | 21218      | RED SPOTTY BISCUIT TIN              |     858.00 |              3
+ Korea                | 21201      | TROPICAL  HONEYCOMB PAPER GARLAND   |     100.80 |              1
+ Korea                | 84347      | ROTATING SILVER ANGELS T-LIGHT HLDR |      61.20 |              2
+ Korea                | 85174      | S/4 CACTI CANDLES                   |      59.40 |              3
+ Lebanon              | 22423      | REGENCY CAKESTAND 3 TIER            |     153.00 |              1
+ Lebanon              | 22606      | WOODEN SKITTLES GARDEN SET          |     102.00 |              2
+ Lebanon              | 85066      | CREAM SWEETHEART MINI CHEST         |     102.00 |              3
+ Lithuania            | 22750      | FELTCRAFT PRINCESS LOLA DOLL        |     300.00 |              1
+ Lithuania            | 20967      | GREY FLORAL FELTCRAFT SHOULDER BAG  |     300.00 |              2
+ Lithuania            | 22271      | FELTCRAFT DOLL ROSIE                |     280.20 |              3
+ Malta                | M          | Manual                              |    2686.75 |              1
+ Malta                | POST       | POSTAGE                             |     655.00 |              2
+ Malta                | 72741      | GRAND CHOCOLATECANDLE               |     207.45 |              3
+ Netherlands          | 22326      | ROUND SNACK BOXES SET OF4 WOODLAND  |   13315.10 |              1
+ Netherlands          | 85123A     | WHITE HANGING HEART T-LIGHT HOLDER  |   10932.50 |              2
+ Netherlands          | 22630      | DOLLY GIRL LUNCH BOX                |   10797.90 |              3
+ Nigeria              | ADJUST     | Adjustment by john on 26/01/2010 17 |      27.82 |              1
+ Nigeria              | 84991      | 60 TEATIME FAIRY CAKE CASES         |      13.20 |              2
+ Nigeria              | 22047      | EMPIRE GIFT WRAP                    |      10.50 |              3
+ Norway               | M          | Manual                              |   14756.64 |              1
+ Norway               | POST       | POSTAGE                             |    2990.50 |              2
+ Norway               | 84050      | PINK HEART SHAPE EGG FRYING PAN     |     591.90 |              3
+ Poland               | POST       | POSTAGE                             |     440.00 |              1
+ Poland               | 21232      | STRAWBERRY CERAMIC TRINKET BOX      |     316.32 |              2
+ Poland               | 37448      | CERAMIC CAKE DESIGN SPOTTED MUG     |     280.92 |              3
+ Portugal             | POST       | POSTAGE                             |    4855.60 |              1
+ Portugal             | M          | Manual                              |    4223.94 |              2
+ Portugal             | 22411      | JUMBO SHOPPER VINTAGE RED PAISLEY   |     679.90 |              3
+ RSA                  | 21340      | CLASSIC METAL BIRDCAGE PLANT HOLDER |      38.25 |              1
+ RSA                  | 47590B     | PINK HAPPY BIRTHDAY BUNTING         |      32.70 |              2
+ RSA                  | 21889      | WOODEN BOX OF DOMINOES              |      30.00 |              3
+ Saudi Arabia         | 22553      | PLASTERS IN TIN SKULLS              |      19.80 |              1
+ Saudi Arabia         | 22556      | PLASTERS IN TIN CIRCUS PARADE       |      19.80 |              2
+ Saudi Arabia         | 22555      | PLASTERS IN TIN STRONGMAN           |      19.80 |              3
+ Singapore            | M          | Manual                              |   12158.90 |              1
+ Singapore            | 22423      | REGENCY CAKESTAND 3 TIER            |     927.00 |              2
+ Singapore            | 85123A     | WHITE HANGING HEART T-LIGHT HOLDER  |     379.50 |              3
+ Spain                | POST       | POSTAGE                             |    8927.00 |              1
+ Spain                | 84997D     | CHILDRENS CUTLERY POLKADOT PINK     |    2737.35 |              2
+ Spain                | 22341      | LOVE GARLAND PAINTED ZINC           |    2620.80 |              3
+ Sweden               | POST       | POSTAGE                             |    3691.00 |              1
+ Sweden               | 22492      | MINI PAINT SET VINTAGE              |    2761.20 |              2
+ Sweden               | 85232B     | SET OF 3 BABUSHKA STACKING TINS     |    2390.85 |              3
+ Switzerland          | POST       | POSTAGE                             |    6741.00 |              1
+ Switzerland          | 22326      | ROUND SNACK BOXES SET OF4 WOODLAND  |    2075.10 |              2
+ Switzerland          | 22554      | PLASTERS IN TIN WOODLAND ANIMALS    |    1408.80 |              3
+ Thailand             | 22497      | SET OF 2 TINS VINTAGE BATHROOM      |     360.00 |              1
+ Thailand             | 21429      | RED GINGHAM ROSE JEWELLERY BOX      |     278.40 |              2
+ Thailand             | 21431      | GREEN GINGHAM FLOWER JEWELLERY BOX  |     278.40 |              3
+ USA                  | 21355      | TOAST ITS - I LOVE YOU              |     452.40 |              1
+ USA                  | POST       | POSTAGE                             |     446.00 |              2
+ USA                  | 22423      | REGENCY CAKESTAND 3 TIER            |     204.00 |              3
+ United Arab Emirates | M          | Manual                              |     253.00 |              1
+ United Arab Emirates | 22423      | REGENCY CAKESTAND 3 TIER            |     242.25 |              2
+ United Arab Emirates | 21700      | BIG DOUGHNUT FRIDGE MAGNETS         |     163.20 |              3
+ United Kingdom       | 22423      | REGENCY CAKESTAND 3 TIER            |  234185.80 |              1
+ United Kingdom       | 85123A     | WHITE HANGING HEART T-LIGHT HOLDER  |  232828.71 |              2
+ United Kingdom       | 23843      | PAPER CRAFT , LITTLE BIRDIE         |  168469.60 |              3
+ Unspecified          | 21108      | FAIRY CAKE FLANNEL ASSORTED COLOUR  |     211.65 |              1
+ Unspecified          | 37495      | FAIRY CAKE BIRTHDAY CANDLE SET      |     180.00 |              2
+ Unspecified          | 21110      | LARGE CAKE TOWEL PINK SPOTS         |     162.00 |              3
+ West Indies          | 20886      | BOX OF 9 PEBBLE CANDLES             |      46.80 |              1
+ West Indies          | 22444      | GROW YOUR OWN PLANT IN A CAN        |      30.00 |              2
+ West Indies          | 72802B     | OCEAN SCENT CANDLE IN JEWELLED BOX  |      25.50 |              3
+(123 lignes)
+
+
+campaigniq=# fonction() OVER (
+campaigniq(#     PARTITION BY colonne   -- Optionnel : Découpe ton jeu de données en sous-groupes indépendants
+campaigniq(#     ORDER BY colonne       -- Obligatoire pour les rangs/dates : Définit l'ordre du calcul
+campaigniq(#     ROWS BETWEEN ...       -- Optionnel : Restreint le calcul à un nombre précis de lignes voisines
+campaigniq(# )
+campaigniq-# WITH ca_mensuel AS (
+campaigniq(#     SELECT DATE_TRUNC('month', invoice_date) AS mois,
+campaigniq(#     ROUND(SUM(total_price)::numeric, 2) AS ca
+campaigniq(#     FROM retail
+campaigniq(#     GROUP BY DATE_TRUNC('month', invoice_date)
+campaigniq(# )
+campaigniq-# SELECT mois,
+campaigniq-# ca,
+campaigniq-# LAG(ca) OVER (ORDER BY mois) AS ca_mois_precedent,
+campaigniq-# ROUND(
+campaigniq(#     (ca - LAG(ca) OVER (ORDER BY mois))
+campaigniq(#     / LAG(ca) OVER (ORDER BY mois) * 100, 1
+campaigniq(# ) AS variation_pct
+campaigniq-# FROM ca_mensuel
+campaigniq-# ORDER BY mois;
+ERROR:  syntax error at or near "fonction"
+LINE 1: fonction() OVER (
+        ^
+campaigniq=# WITH ca_mensuel AS (
+campaigniq(#     SELECT DATE_TRUNC('month', invoice_date) AS mois,
+campaigniq(#     ROUND(SUM(total_price)::numeric, 2) AS ca
+campaigniq(#     FROM retail
+campaigniq(#     GROUP BY DATE_TRUNC('month', invoice_date)
+campaigniq(# )
+campaigniq-# SELECT mois,
+campaigniq-# ca,
+campaigniq-# LAG(ca) OVER (ORDER BY mois) AS ca_mois_precedent,
+campaigniq-# ROUND(
+campaigniq(#     (ca - LAG(ca) OVER (ORDER BY mois))
+campaigniq(#     / LAG(ca) OVER (ORDER BY mois) * 100, 1
+campaigniq(# ) AS variation_pct
+campaigniq-# FROM ca_mensuel
+campaigniq-# ORDER BY mois;
+        mois         |     ca     | ca_mois_precedent | variation_pct
+---------------------+------------+-------------------+---------------
+ 2009-12-01 00:00:00 |  686654.16 |                   |
+ 2010-01-01 00:00:00 |  557319.06 |         686654.16 |         -18.8
+ 2010-02-01 00:00:00 |  506371.06 |         557319.06 |          -9.1
+ 2010-03-01 00:00:00 |  699608.99 |         506371.06 |          38.2
+ 2010-04-01 00:00:00 |  594609.19 |         699608.99 |         -15.0
+ 2010-05-01 00:00:00 |  599985.79 |         594609.19 |           0.9
+ 2010-06-01 00:00:00 |  639066.58 |         599985.79 |           6.5
+ 2010-07-01 00:00:00 |  591636.74 |         639066.58 |          -7.4
+ 2010-08-01 00:00:00 |  604242.65 |         591636.74 |           2.1
+ 2010-09-01 00:00:00 |  831615.00 |         604242.65 |          37.6
+ 2010-10-01 00:00:00 | 1036680.00 |         831615.00 |          24.7
+ 2010-11-01 00:00:00 | 1172336.04 |        1036680.00 |          13.1
+ 2010-12-01 00:00:00 |  884591.89 |        1172336.04 |         -24.5
+ 2011-01-01 00:00:00 |  569445.04 |         884591.89 |         -35.6
+ 2011-02-01 00:00:00 |  447137.35 |         569445.04 |         -21.5
+ 2011-03-01 00:00:00 |  595500.76 |         447137.35 |          33.2
+ 2011-04-01 00:00:00 |  469200.36 |         595500.76 |         -21.2
+ 2011-05-01 00:00:00 |  678594.56 |         469200.36 |          44.6
+ 2011-06-01 00:00:00 |  661213.69 |         678594.56 |          -2.6
+ 2011-07-01 00:00:00 |  600091.01 |         661213.69 |          -9.2
+ 2011-08-01 00:00:00 |  645343.90 |         600091.01 |           7.5
+ 2011-09-01 00:00:00 |  952838.38 |         645343.90 |          47.6
+ 2011-10-01 00:00:00 | 1039318.79 |         952838.38 |           9.1
+ 2011-11-01 00:00:00 | 1161817.38 |        1039318.79 |          11.8
+ 2011-12-01 00:00:00 |  518210.79 |        1161817.38 |         -55.4
+(25 lignes)
+
+
+campaigniq=# WITH ca_mensuel AS (
+campaigniq(#     SELECT DATE_TRUNC('month', invoice_date) AS mois,
+campaigniq(#     ROUND(SUM(total_price)::numeric, 2) AS ca
+campaigniq(#     FROM retail
+campaigniq(#     WHERE EXTRACT(YEAR FROM invoice_date) = 2011
+campaigniq(#     GROUP BY DATE_TRUNC('month', invoice_date)
+campaigniq(# )
+campaigniq-# SELECT mois,
+campaigniq-# ca,
+campaigniq-# SUM(ca) OVER (ORDER BY mois) AS ca_cumule
+campaigniq-# FROM ca_mensuel
+campaigniq-# ORDER BY mois;
+        mois         |     ca     | ca_cumule
+---------------------+------------+------------
+ 2011-01-01 00:00:00 |  569445.04 |  569445.04
+ 2011-02-01 00:00:00 |  447137.35 | 1016582.39
+ 2011-03-01 00:00:00 |  595500.76 | 1612083.15
+ 2011-04-01 00:00:00 |  469200.36 | 2081283.51
+ 2011-05-01 00:00:00 |  678594.56 | 2759878.07
+ 2011-06-01 00:00:00 |  661213.69 | 3421091.76
+ 2011-07-01 00:00:00 |  600091.01 | 4021182.77
+ 2011-08-01 00:00:00 |  645343.90 | 4666526.67
+ 2011-09-01 00:00:00 |  952838.38 | 5619365.05
+ 2011-10-01 00:00:00 | 1039318.79 | 6658683.84
+ 2011-11-01 00:00:00 | 1161817.38 | 7820501.22
+ 2011-12-01 00:00:00 |  518210.79 | 8338712.01
+(12 lignes)
+
+
+campaigniq=# WITH ca_clients AS (
+campaigniq(#     SELECT customer_id, country,
+campaigniq(#     ROUND(SUM(total_price)::numeric, 2) AS ca_client
+campaigniq(#     FROM retail
+campaigniq(#     GROUP BY customer_id, country
+campaigniq(# ),
+campaigniq-# clients_ranges AS (
+campaigniq(#     SELECT *,
+campaigniq(#     ROW_NUMBER() OVER (
+campaigniq(#         PARTITION BY country ORDER BY ca_client DESC
+campaigniq(#     ) AS rang
+campaigniq(#     FROM ca_clients
+campaigniq(# )
+campaigniq-# SELECT customer_id, country, ca_client, rang
+campaigniq-# FROM clients_ranges
+campaigniq-# WHERE rang <= 5
+campaigniq-# ORDER BY country, rang;
+ customer_id |       country        | ca_client | rang
+-------------+----------------------+-----------+------
+       12415 | Australia            | 144458.37 |    1
+       12431 | Australia            |   8125.54 |    2
+       12388 | Australia            |   3901.11 |    3
+       12424 | Australia            |   3340.03 |    4
+       12422 | Australia            |   2808.10 |    5
+       12360 | Austria              |   4252.89 |    1
+       12358 | Austria              |   3887.07 |    2
+       12865 | Austria              |   3323.47 |    3
+       12374 | Austria              |   2989.22 |    4
+       12369 | Austria              |   1791.15 |    5
+       12355 | Bahrain              |    947.61 |    1
+       12353 | Bahrain              |    406.76 |    2
+       12380 | Belgium              |   9676.30 |    1
+       12417 | Belgium              |   6178.55 |    2
+       12362 | Belgium              |   5356.23 |    3
+       12395 | Belgium              |   5067.27 |    4
+       12408 | Belgium              |   4340.77 |    5
+       12769 | Brazil               |   1143.60 |    1
+       12751 | Brazil               |    268.27 |    2
+       17444 | Canada               |   2940.04 |    1
+       15390 | Canada               |   1216.66 |    2
+       17443 | Canada               |    534.24 |    3
+       15388 | Canada               |    140.54 |    4
+       17844 | Canada               |     51.56 |    5
+       14936 | Channel Islands      |  12410.81 |    1
+       14442 | Channel Islands      |   5367.02 |    2
+       14930 | Channel Islands      |   5246.63 |    3
+       14566 | Channel Islands      |   4092.00 |    4
+       14934 | Channel Islands      |   3503.50 |    5
+       12359 | Cyprus               |   8935.94 |    1
+       12455 | Cyprus               |   5111.99 |    2
+       12370 | Cyprus               |   3268.49 |    3
+       12391 | Cyprus               |   2773.42 |    4
+       12439 | Cyprus               |   1158.18 |    5
+       12781 | Czech Republic       |    826.74 |    1
+       13902 | Denmark              |  34095.26 |    1
+       12435 | Denmark              |  13925.93 |    2
+       12429 | Denmark              |   7047.93 |    3
+       12406 | Denmark              |   6390.36 |    4
+       12412 | Denmark              |   2596.93 |    5
+       14156 | EIRE                 | 313946.37 |    1
+       14911 | EIRE                 | 295972.63 |    2
+       14016 | EIRE                 |  11403.41 |    3
+       12745 | EIRE                 |    201.56 |    4
+       16047 | EIRE                 |    107.14 |    5
+       15108 | European Community   |   1300.25 |    1
+       12428 | Finland              |   7956.46 |    1
+       12664 | Finland              |   6070.04 |    2
+       12631 | Finland              |   3481.57 |    3
+       12704 | Finland              |   2340.84 |    4
+       12348 | Finland              |   2019.40 |    5
+       12678 | France               |  34281.18 |    1
+       12681 | France               |  30868.28 |    2
+       12731 | France               |  25775.71 |    3
+       12682 | France               |  24033.91 |    4
+       14277 | France               |  17225.81 |    5
+       12471 | Germany              |  39963.79 |    1
+       12709 | Germany              |  31093.34 |    2
+       12621 | Germany              |  24775.81 |    3
+       12477 | Germany              |  20276.37 |    4
+       12647 | Germany              |  17924.35 |    5
+       14439 | Greece               |   9443.04 |    1
+       17508 | Greece               |   4579.23 |    2
+       12511 | Greece               |   3084.02 |    3
+       12717 | Greece               |   1308.91 |    4
+       12478 | Greece               |    680.99 |    5
+       12347 | Iceland              |   5633.32 |    1
+       12688 | Israel               |   4873.81 |    1
+       12653 | Israel               |   4160.83 |    2
+       12666 | Israel               |   1248.42 |    3
+       12512 | Israel               |    138.03 |    4
+       12594 | Italy                |   5090.11 |    1
+       12578 | Italy                |   4642.45 |    2
+       12349 | Italy                |   4428.69 |    3
+       12725 | Italy                |   2694.56 |    4
+       12584 | Italy                |   2338.15 |    5
+       12753 | Japan                |  21429.39 |    1
+       12755 | Japan                |   9030.66 |    2
+       12798 | Japan                |   8510.93 |    3
+       12770 | Japan                |   3246.45 |    4
+       12754 | Japan                |   3010.74 |    5
+       12767 | Korea                |    949.82 |    1
+       12768 | Korea                |    168.69 |    2
+       12764 | Lebanon              |   1693.88 |    1
+       15332 | Lithuania            |   6553.74 |    1
+       15480 | Malta                |   6279.00 |    1
+       17828 | Malta                |   1820.09 |    2
+       14646 | Netherlands          | 528602.52 |    1
+       12759 | Netherlands          |   5020.74 |    2
+       12806 | Netherlands          |   2878.96 |    3
+       12802 | Netherlands          |   2416.42 |    4
+       12778 | Netherlands          |   1775.68 |    5
+       15702 | Nigeria              |    140.39 |    1
+       12433 | Norway               |  20581.26 |    1
+       15760 | Norway               |  13916.34 |    2
+       12432 | Norway               |   5059.32 |    3
+       12444 | Norway               |   5005.46 |    4
+       12752 | Norway               |   4366.78 |    5
+       12779 | Poland               |   6722.27 |    1
+       12576 | Poland               |   2142.72 |    2
+       12815 | Poland               |   1063.46 |    3
+       12816 | Poland               |    572.20 |    4
+       12750 | Poland               |    275.88 |    5
+       12766 | Portugal             |  10068.28 |    1
+       12758 | Portugal             |   9903.24 |    2
+       12757 | Portugal             |   7857.10 |    3
+       12356 | Portugal             |   6373.68 |    4
+       12782 | Portugal             |   4618.24 |    5
+       12446 | RSA                  |   1002.31 |    1
+       12396 | RSA                  |    931.43 |    2
+       12565 | Saudi Arabia         |    145.92 |    1
+       12744 | Singapore            |  25317.06 |    1
+       12540 | Spain                |  22254.49 |    1
+       12557 | Spain                |  18716.14 |    2
+       12454 | Spain                |  16679.78 |    3
+       12539 | Spain                |  11214.75 |    4
+       12484 | Spain                |   6370.15 |    5
+       17404 | Sweden               |  47781.12 |    1
+       12482 | Sweden               |  23691.40 |    2
+       12483 | Sweden               |   5120.58 |    3
+       12676 | Sweden               |   2843.09 |    4
+       12687 | Sweden               |   2138.91 |    5
+       12409 | Switzerland          |  23419.29 |    1
+       12357 | Switzerland          |  18287.66 |    2
+       12451 | Switzerland          |  12669.88 |    3
+       13520 | Switzerland          |   6909.40 |    4
+       12378 | Switzerland          |   5416.32 |    5
+       12469 | Thailand             |   3070.54 |    1
+       12733 | USA                  |   2424.87 |    1
+       12607 | USA                  |   1579.51 |    2
+       12549 | USA                  |   1575.68 |    3
+       12646 | USA                  |   1346.97 |    4
+       12634 | USA                  |    490.00 |    5
+       17829 | United Arab Emirates |   4756.74 |    1
+       12739 | United Arab Emirates |   2726.73 |    2
+       12742 | United Arab Emirates |   1201.52 |    3
+       12979 | United Arab Emirates |    517.70 |    4
+       18102 | United Kingdom       | 608821.65 |    1
+       17450 | United Kingdom       | 246973.09 |    2
+       13694 | United Kingdom       | 196482.81 |    3
+       17511 | United Kingdom       | 175603.55 |    4
+       16446 | United Kingdom       | 168472.50 |    5
+       16320 | Unspecified          |   5628.99 |    1
+       14265 | Unspecified          |   1373.35 |    2
+       12363 | Unspecified          |    552.00 |    3
+       12743 | Unspecified          |    546.43 |    4
+       12351 | Unspecified          |    300.93 |    5
+       18140 | West Indies          |    536.41 |    1
+(148 lignes)
+
+
+campaigniq=# SELECT stock_code,
+campaigniq-# MAX(description) AS description,
+campaigniq-# COUNT(DISTINCT customer_id) AS nb_clients,
+campaigniq-# ROUND(SUM(total_price)::numeric, 2) AS ca_total,
+campaigniq-# SUM(quantity) AS qte_vendue
+campaigniq-# FROM retail
+campaigniq-# GROUP BY stock_code
+campaigniq-# HAVING COUNT(DISTINCT customer_id) > 100
+campaigniq-# ORDER BY nb_clients DESC
+campaigniq-# LIMIT 20;
+ stock_code |            description             | nb_clients | ca_total  | qte_vendue
+------------+------------------------------------+------------+-----------+------------
+ 85123A     | WHITE HANGING HEART T-LIGHT HOLDER |       1490 | 252227.81 |      93697
+ 22423      | REGENCY CAKESTAND 3 TIER           |       1314 | 286486.30 |      24899
+ 22138      | BAKING SET 9 PIECE RETROSPOT       |       1137 |  43155.06 |       9052
+ 21212      | PACK OF 72 RETROSPOT CAKE CASES    |       1115 |  44067.34 |      91263
+ 84879      | ASSORTED COLOUR BIRD ORNAMENT      |       1010 | 127074.17 |      79913
+ 85099B     | RED RETROSPOT JUMBO BAG            |        978 | 170616.68 |      94983
+ 22139      | RETROSPOT TEA SET CERAMIC 11 PC    |        941 |  47787.60 |      10107
+ 22086      | PAPER CHAIN KIT 50'S CHRISTMAS     |        896 |  79594.33 |      29477
+ 47566      | PARTY BUNTING                      |        894 | 103880.23 |      23607
+ 22469      | HEART OF WICKER SMALL              |        886 |  45020.95 |      27182
+ 22457      | NATURAL SLATE HEART CHALKBOARD     |        874 |  41203.92 |      14508
+ 20725      | LUNCH BAG RED SPOTTY               |        845 |  60271.70 |      38314
+ 22470      | HEART OF WICKER LARGE              |        827 |  52157.68 |      17866
+ 84991      | 60 TEATIME FAIRY CAKE CASES        |        822 |  26121.57 |      53495
+ 21034      | REX CASH+CARRY JUMBO SHOPPER       |        800 |   3914.00 |       4120
+ 21080      | SET/20 RED SPOTTY PAPER NAPKINS    |        798 |  23091.00 |      30214
+ 21790      | VINTAGE SNAP CARDS                 |        793 |  20458.79 |      25765
+ 22382      | LUNCHBAG SPACEBOY DESIGN           |        790 |  31485.95 |      19679
+ 21977      | PACK OF 60 PINK PAISLEY CAKE CASES |        767 |  26733.45 |      55270
+ 21733      | RED HANGING HEART T-LIGHT HOLDER   |        744 |  50010.85 |      17643
+(20 lignes)
+
+
+campaigniq=#

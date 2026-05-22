@@ -1,0 +1,475 @@
+
+'postgres' connected on port 5432. Type \q to quit and shutdown the server.
+
+psql (10.4)
+Saisissez « help » pour l'aide.
+
+postgres=# \c campaigniq
+Vous êtes maintenant connecté à la base de données « campaigniq » en tant qu'utilisateur « postgres ».
+campaigniq=# WITH date_ref AS (
+campaigniq(#     SELECT MAX(invoice_date)::date AS ref FROM retail
+campaigniq(# ),
+campaigniq-# rfm_raw AS (
+campaigniq(#     SELECT
+campaigniq(#         r.customer_id,
+campaigniq(#         (d.ref - MAX(r.invoice_date)::date) AS recence_jours,
+campaigniq(#         COUNT(DISTINCT r.invoice) AS frequence,
+campaigniq(#         ROUND(SUM(r.total_price)::numeric, 2) AS montant
+campaigniq(#     FROM retail r
+campaigniq(#     CROSS JOIN date_ref d
+campaigniq(#     GROUP BY r.customer_id, d.ref
+campaigniq(# )
+campaigniq-# SELECT * FROM rfm_raw
+campaigniq-# ORDER BY montant DESC
+campaigniq-# LIMIT 10;
+ customer_id | recence_jours | frequence |  montant
+-------------+---------------+-----------+-----------
+       18102 |             0 |       145 | 608821.65
+       14646 |             1 |       151 | 528602.52
+       14156 |             9 |       156 | 313946.37
+       14911 |             1 |       398 | 295972.63
+       17450 |             8 |        51 | 246973.09
+       13694 |             3 |       143 | 196482.81
+       17511 |             2 |        60 | 175603.55
+       16446 |             0 |         2 | 168472.50
+       16684 |             4 |        55 | 147142.77
+       12415 |            24 |        28 | 144458.37
+(10 lignes)
+
+
+campaigniq=# WITH date_ref AS (
+campaigniq(#     SELECT MAX(invoice_date)::date AS ref FROM retail
+campaigniq(# ),
+campaigniq-# rfm_raw AS (
+campaigniq(#     SELECT
+campaigniq(#         customer_id,
+campaigniq(#         (MAX(d.ref) - MAX(invoice_date)::date) AS recence_jours,
+campaigniq(#         COUNT(DISTINCT invoice) AS frequence,
+campaigniq(#         ROUND(SUM(total_price)::numeric, 2) AS montant
+campaigniq(#     FROM retail, date_ref d
+campaigniq(#     GROUP BY customer_id
+campaigniq(# ),
+campaigniq-# rfm_scores AS (
+campaigniq(#     SELECT *,
+campaigniq(#         -- Récence : score 5 = achat récent (le moins de jours d'absence possible)
+campaigniq(#         NTILE(5) OVER (ORDER BY recence_jours DESC) AS score_r,
+campaigniq(#         -- Fréquence : score 5 = très fréquent
+campaigniq(#         NTILE(5) OVER (ORDER BY frequence ASC) AS score_f,
+campaigniq(#         -- Montant : score 5 = gros dépensier
+campaigniq(#         NTILE(5) OVER (ORDER BY montant ASC) AS score_m
+campaigniq(#     FROM rfm_raw
+campaigniq(# ),
+campaigniq-# rfm_segments AS (
+campaigniq(#     SELECT *,
+campaigniq(#         (score_r::text || score_f::text || score_m::text) AS rfm_code,
+campaigniq(#         CASE
+campaigniq(#             WHEN score_r >= 4 AND score_f >= 4 AND score_m >= 4 THEN 'Champion'
+campaigniq(#             WHEN score_r >= 3 AND score_f >= 3 THEN 'Client fidèle'
+campaigniq(#             WHEN score_r >= 4 AND score_f <= 2 THEN 'Client récent'
+campaigniq(#             WHEN score_r = 2 AND score_f >= 3 THEN 'À risque'
+campaigniq(#             WHEN score_r = 1 THEN 'Client perdu'
+campaigniq(#             ELSE 'Client ordinaire'
+campaigniq(#         END AS segment
+campaigniq(#     FROM rfm_scores
+campaigniq(# )
+campaigniq-# SELECT segment,
+campaigniq-#     COUNT(*) AS nb_clients,
+campaigniq-#     ROUND(AVG(recence_jours)) AS recence_moy,
+campaigniq-#     ROUND(AVG(frequence)) AS frequence_moy,
+campaigniq-#     ROUND(AVG(montant)::numeric, 0) AS montant_moy
+campaigniq-# FROM rfm_segments
+campaigniq-# GROUP BY segment
+campaigniq-# ORDER BY nb_clients DESC;
+     segment      | nb_clients | recence_moy | frequence_moy | montant_moy
+------------------+------------+-------------+---------------+-------------
+ Client fidèle    |       1394 |          70 |             5 |        1963
+ Champion         |       1296 |          19 |            17 |        9343
+ Client perdu     |       1176 |         544 |             2 |         725
+ Client ordinaire |       1035 |         235 |             1 |         480
+ À risque         |        547 |         300 |             5 |        2142
+ Client récent    |        430 |          28 |             1 |         879
+(6 lignes)
+
+
+campaigniq=# WITH date_ref AS (
+campaigniq(#     SELECT MAX(invoice_date)::date AS ref FROM retail
+campaigniq(# ),
+campaigniq-# rfm_raw AS (
+campaigniq(#     SELECT
+campaigniq(#         customer_id,
+campaigniq(#         (MAX(d.ref) - MAX(invoice_date)::date) AS recence_jours,
+campaigniq(#         COUNT(DISTINCT invoice) AS frequence,
+campaigniq(#         ROUND(SUM(total_price)::numeric, 2) AS montant
+campaigniq(#     FROM retail, date_ref d
+campaigniq(#     GROUP BY customer_id
+campaigniq(# ),
+campaigniq-# rfm_scores AS (
+campaigniq(#     SELECT *,
+campaigniq(#         NTILE(5) OVER (ORDER BY recence_jours DESC) AS score_r,
+campaigniq(#         NTILE(5) OVER (ORDER BY frequence ASC) AS score_f,
+campaigniq(#         NTILE(5) OVER (ORDER BY montant ASC) AS score_m
+campaigniq(#     FROM rfm_raw
+campaigniq(# )
+campaigniq-# SELECT customer_id,
+campaigniq-#        recence_jours,
+campaigniq-#        frequence,
+campaigniq-#        montant,
+campaigniq-#        score_r,
+campaigniq-#        score_f,
+campaigniq-#        score_m,
+campaigniq-#        (score_r + score_f + score_m) AS score_total
+campaigniq-# FROM rfm_scores
+campaigniq-# ORDER BY score_total DESC, montant DESC
+campaigniq-# LIMIT 1;
+ customer_id | recence_jours | frequence |  montant  | score_r | score_f | score_m | score_total
+-------------+---------------+-----------+-----------+---------+---------+---------+-------------
+       18102 |             0 |       145 | 608821.65 |       5 |       5 |       5 |          15
+(1 ligne)
+
+
+campaigniq=# WITH date_ref AS (
+campaigniq(#     SELECT MAX(invoice_date)::date AS ref FROM retail
+campaigniq(# ),
+campaigniq-# rfm_raw AS (
+campaigniq(#     SELECT
+campaigniq(#         customer_id,
+campaigniq(#         (MAX(d.ref) - MAX(invoice_date)::date) AS recence_jours,
+campaigniq(#         COUNT(DISTINCT invoice) AS frequence,
+campaigniq(#         ROUND(SUM(total_price)::numeric, 2) AS montant
+campaigniq(#     FROM retail, date_ref d
+campaigniq(#     GROUP BY customer_id
+campaigniq(# ),
+campaigniq-# rfm_scores AS (
+campaigniq(#     SELECT *,
+campaigniq(#         NTILE(5) OVER (ORDER BY recence_jours DESC) AS score_r,
+campaigniq(#         NTILE(5) OVER (ORDER BY frequence ASC) AS score_f,
+campaigniq(#         NTILE(5) OVER (ORDER BY montant ASC) AS score_m
+campaigniq(#     FROM rfm_raw
+campaigniq(# )
+campaigniq-# SELECT customer_id,
+campaigniq-#        recence_jours,
+campaigniq-#        frequence,
+campaigniq-#        montant,
+campaigniq-#        score_r,
+campaigniq-#        score_f,
+campaigniq-#        score_m,
+campaigniq-#        (score_r + score_f + score_m) AS score_total
+campaigniq-# FROM rfm_scores
+campaigniq-# ORDER BY score_total DESC, montant DESC
+campaigniq-# LIMIT 10;
+ customer_id | recence_jours | frequence |  montant  | score_r | score_f | score_m | score_total
+-------------+---------------+-----------+-----------+---------+---------+---------+-------------
+       18102 |             0 |       145 | 608821.65 |       5 |       5 |       5 |          15
+       14646 |             1 |       151 | 528602.52 |       5 |       5 |       5 |          15
+       14156 |             9 |       156 | 313946.37 |       5 |       5 |       5 |          15
+       14911 |             1 |       398 | 295972.63 |       5 |       5 |       5 |          15
+       17450 |             8 |        51 | 246973.09 |       5 |       5 |       5 |          15
+       13694 |             3 |       143 | 196482.81 |       5 |       5 |       5 |          15
+       17511 |             2 |        60 | 175603.55 |       5 |       5 |       5 |          15
+       16684 |             4 |        55 | 147142.77 |       5 |       5 |       5 |          15
+       15061 |             3 |       127 | 137818.52 |       5 |       5 |       5 |          15
+       17949 |             1 |       118 | 118628.08 |       5 |       5 |       5 |          15
+(10 lignes)
+
+
+campaigniq=# WITH date_ref AS (
+campaigniq(#     SELECT MAX(invoice_date)::date AS ref FROM retail
+campaigniq(# ),
+campaigniq-# rfm_raw AS (
+campaigniq(#     SELECT
+campaigniq(#         customer_id,
+campaigniq(#         (MAX(d.ref) - MAX(invoice_date)::date) AS recence_jours,
+campaigniq(#         COUNT(DISTINCT invoice) AS frequence,
+campaigniq(#         ROUND(SUM(total_price)::numeric, 2) AS montant
+campaigniq(#     FROM retail, date_ref d
+campaigniq(#     GROUP BY customer_id
+campaigniq(# ),
+campaigniq-# rfm_scores AS (
+campaigniq(#     SELECT *,
+campaigniq(#         NTILE(5) OVER (ORDER BY recence_jours DESC) AS score_r,
+campaigniq(#         NTILE(5) OVER (ORDER BY frequence ASC) AS score_f,
+campaigniq(#         NTILE(5) OVER (ORDER BY montant ASC) AS score_m
+campaigniq(#     FROM rfm_raw
+campaigniq(# )
+campaigniq-# SELECT customer_id,
+campaigniq-#        recence_jours,
+campaigniq-#        frequence,
+campaigniq-#        montant,
+campaigniq-#        score_r,
+campaigniq-#        score_f,
+campaigniq-#        score_m,
+campaigniq-#        (score_r + score_f + score_m) AS score_total
+campaigniq-# FROM rfm_scores
+campaigniq-# ORDER BY score_total DESC, montant DESC
+campaigniq-# LIMIT 10;
+ customer_id | recence_jours | frequence |  montant  | score_r | score_f | score_m | score_total
+-------------+---------------+-----------+-----------+---------+---------+---------+-------------
+       18102 |             0 |       145 | 608821.65 |       5 |       5 |       5 |          15
+       14646 |             1 |       151 | 528602.52 |       5 |       5 |       5 |          15
+       14156 |             9 |       156 | 313946.37 |       5 |       5 |       5 |          15
+       14911 |             1 |       398 | 295972.63 |       5 |       5 |       5 |          15
+       17450 |             8 |        51 | 246973.09 |       5 |       5 |       5 |          15
+       13694 |             3 |       143 | 196482.81 |       5 |       5 |       5 |          15
+       17511 |             2 |        60 | 175603.55 |       5 |       5 |       5 |          15
+       16684 |             4 |        55 | 147142.77 |       5 |       5 |       5 |          15
+       15061 |             3 |       127 | 137818.52 |       5 |       5 |       5 |          15
+       17949 |             1 |       118 | 118628.08 |       5 |       5 |       5 |          15
+(10 lignes)
+
+
+campaigniq=# WITH date_ref AS (
+campaigniq(#     SELECT MAX(invoice_date)::date AS ref FROM retail
+campaigniq(# ),
+campaigniq-# rfm_raw AS (
+campaigniq(#     SELECT
+campaigniq(#         customer_id,
+campaigniq(#         (MAX(d.ref) - MAX(invoice_date)::date) AS recence_jours,
+campaigniq(#         COUNT(DISTINCT invoice) AS frequence,
+campaigniq(#         ROUND(SUM(total_price)::numeric, 2) AS montant
+campaigniq(#     FROM retail, date_ref d
+campaigniq(#     GROUP BY customer_id
+campaigniq(# ),
+campaigniq-# rfm_scores AS (
+campaigniq(#     SELECT *,
+campaigniq(#         NTILE(5) OVER (ORDER BY recence_jours DESC) AS score_r,
+campaigniq(#         NTILE(5) OVER (ORDER BY frequence ASC) AS score_f,
+campaigniq(#         NTILE(5) OVER (ORDER BY montant ASC) AS score_m
+campaigniq(#     FROM rfm_raw
+campaigniq(# )
+campaigniq-# SELECT customer_id,
+campaigniq-#        recence_jours,
+campaigniq-#        frequence,
+campaigniq-#        montant,
+campaigniq-#        score_r,
+campaigniq-#        score_f,
+campaigniq-#        score_m,
+campaigniq-#        (score_r + score_f + score_m) AS score_total
+campaigniq-# FROM rfm_scores
+campaigniq-# ORDER BY score_total ASC, montant ASC
+campaigniq-# LIMIT 10;
+ customer_id | recence_jours | frequence | montant | score_r | score_f | score_m | score_total
+-------------+---------------+-----------+---------+---------+---------+---------+-------------
+       14095 |           722 |         1 |    2.95 |       1 |       1 |       1 |           3
+       18115 |           697 |         1 |    9.70 |       1 |       1 |       1 |           3
+       12846 |           682 |         1 |   15.58 |       1 |       1 |       1 |           3
+       13163 |           610 |         1 |   17.65 |       1 |       1 |       1 |           3
+       12606 |           682 |         1 |   21.00 |       1 |       1 |       1 |           3
+       16537 |           641 |         1 |   23.35 |       1 |       1 |       1 |           3
+       17319 |           669 |         1 |   29.10 |       1 |       1 |       1 |           3
+       15575 |           619 |         1 |   30.10 |       1 |       1 |       1 |           3
+       16548 |           599 |         1 |   30.15 |       1 |       1 |       1 |           3
+       16941 |           611 |         1 |   33.00 |       1 |       1 |       1 |           3
+(10 lignes)
+
+
+campaigniq=# SELECT COUNT(DISTINCT customer_id) AS total_clients_uniques FROM retail;
+ total_clients_uniques
+-----------------------
+                  5878
+(1 ligne)
+
+
+campaigniq=# WITH date_ref AS (
+campaigniq(#     SELECT MAX(invoice_date)::date AS ref FROM retail
+campaigniq(# ),
+campaigniq-# rfm_raw AS (
+campaigniq(#     SELECT
+campaigniq(#         customer_id,
+campaigniq(#         (MAX(d.ref) - MAX(invoice_date)::date) AS recence_jours,
+campaigniq(#         COUNT(DISTINCT invoice) AS frequence,
+campaigniq(#         ROUND(SUM(total_price)::numeric, 2) AS montant
+campaigniq(#     FROM retail, date_ref d
+campaigniq(#     GROUP BY customer_id
+campaigniq(# ),
+campaigniq-# rfm_scores AS (
+campaigniq(#     SELECT *,
+campaigniq(#         -- Récence : score 5 = achat récent (peu de jours d'absence)
+campaigniq(#         NTILE(5) OVER (ORDER BY recence_jours DESC) AS score_r,
+campaigniq(#         -- Fréquence : score 5 = très fréquent
+campaigniq(#         NTILE(5) OVER (ORDER BY frequence ASC) AS score_f,
+campaigniq(#         -- Montant : score 5 = gros dépensier
+campaigniq(#         NTILE(5) OVER (ORDER BY montant ASC) AS score_m
+campaigniq(#     FROM rfm_raw
+campaigniq(# ),
+campaigniq-# rfm_segments AS (
+campaigniq(#     SELECT *,
+campaigniq(#         (score_r::text || score_f::text || score_m::text) AS rfm_code,
+campaigniq(#         CASE
+campaigniq(#             -- Version inclusive pour capter correctement les meilleurs profils
+campaigniq(#             WHEN score_r >= 4 AND score_f >= 4 AND score_m >= 4 THEN 'Champion'
+campaigniq(#             WHEN score_r >= 3 AND score_f >= 3 THEN 'Client fidèle'
+campaigniq(#             WHEN score_r >= 4 AND score_f <= 2 THEN 'Client récent'
+campaigniq(#             WHEN score_r = 2 AND score_f >= 3 THEN 'À risque'
+campaigniq(#             WHEN score_r = 1 THEN 'Client perdu'
+campaigniq(#             ELSE 'Client ordinaire'
+campaigniq(#         END AS segment
+campaigniq(#     FROM rfm_scores
+campaigniq(# )
+campaigniq-# SELECT segment,
+campaigniq-#     COUNT(*) AS nb_clients,
+campaigniq-#     ROUND(AVG(recence_jours)) AS recence_moy,
+campaigniq-#     ROUND(AVG(frequence)) AS frequence_moy,
+campaigniq-#     ROUND(AVG(montant)::numeric, 0) AS montant_moy
+campaigniq-# FROM rfm_segments
+campaigniq-# GROUP BY segment
+campaigniq-# ORDER BY nb_clients DESC;
+     segment      | nb_clients | recence_moy | frequence_moy | montant_moy
+------------------+------------+-------------+---------------+-------------
+ Client fidèle    |       1394 |          70 |             5 |        1963
+ Champion         |       1296 |          19 |            17 |        9343
+ Client perdu     |       1176 |         544 |             2 |         725
+ Client ordinaire |       1035 |         235 |             1 |         480
+ À risque         |        547 |         300 |             5 |        2142
+ Client récent    |        430 |          28 |             1 |         879
+(6 lignes)
+
+
+
+campaigniq=# WITH date_ref AS (
+campaigniq(#     SELECT MAX(invoice_date)::date AS ref FROM retail
+campaigniq(# ),
+campaigniq-# rfm_raw AS (
+campaigniq(#     SELECT
+campaigniq(#         customer_id,
+campaigniq(#         (MAX(d.ref) - MAX(invoice_date)::date) AS recence_jours,
+campaigniq(#         COUNT(DISTINCT invoice) AS frequence,
+campaigniq(#         ROUND(SUM(total_price)::numeric, 2) AS montant
+campaigniq(#     FROM retail, date_ref d
+campaigniq(#     GROUP BY customer_id
+campaigniq(# ),
+campaigniq-# rfm_scores AS (
+campaigniq(#     SELECT *,
+campaigniq(#         -- Récence : score 5 = achat récent (peu de jours)
+campaigniq(#         NTILE(5) OVER (ORDER BY recence_jours DESC) AS score_r,
+campaigniq(#         -- Fréquence : score 5 = très fréquent
+campaigniq(#         NTILE(5) OVER (ORDER BY frequence ASC) AS score_f,
+campaigniq(#         -- Montant : score 5 = gros dépensier
+campaigniq(#         NTILE(5) OVER (ORDER BY montant ASC) AS score_m
+campaigniq(#     FROM rfm_raw
+campaigniq(# ),
+campaigniq-# rfm_segments AS (
+campaigniq(# SELECT *,
+campaigniq(# score_r | score_f | score_m AS rfm_code,
+campaigniq(# CASE
+campaigniq(# WHEN score_r = 4 AND score_f = 4 AND score_m = 4
+campaigniq(# THEN 'Champion'
+campaigniq(# WHEN score_r = 3 AND score_f = 3
+campaigniq(# THEN 'Client fidèle'
+campaigniq(# WHEN score_r = 4 AND score_f = 2
+campaigniq(# THEN 'Client récent'
+campaigniq(# WHEN score_r = 2 AND score_f = 4
+campaigniq(# THEN 'À risque'
+campaigniq(# WHEN score_r = 1
+campaigniq(# THEN 'Client perdu'
+campaigniq(# ELSE 'Client ordinaire'
+campaigniq(# END AS segment
+campaigniq(# FROM rfm_scores
+campaigniq(#
+campaigniq(# )
+campaigniq-# SELECT segment,
+campaigniq-#     COUNT(*) AS nb_clients,
+campaigniq-#     ROUND(AVG(recence_jours)) AS recence_moy,
+campaigniq-#     ROUND(AVG(frequence)) AS frequence_moy,
+campaigniq-#     ROUND(AVG(montant)::numeric, 0) AS montant_moy
+campaigniq-# FROM rfm_segments
+campaigniq-# GROUP BY segment
+campaigniq-# ORDER BY nb_clients DESC;
+     segment      | nb_clients | recence_moy | frequence_moy | montant_moy
+------------------+------------+-------------+---------------+-------------
+ Client ordinaire |       4004 |         112 |             8 |        3963
+ Client perdu     |       1176 |         544 |             2 |         725
+ Client fidèle    |        238 |         115 |             3 |        1312
+ À risque         |        195 |         288 |             6 |        1780
+ Champion         |        149 |          36 |             6 |        1904
+ Client récent    |        116 |          37 |             2 |         690
+(6 lignes)
+
+
+campaigniq=# WITH date_ref AS (
+campaigniq(#     SELECT MAX(invoice_date)::date AS ref FROM retail
+campaigniq(# ),
+campaigniq-# rfm_raw AS (
+campaigniq(#     SELECT
+campaigniq(#         customer_id,
+campaigniq(#         (MAX(d.ref) - MAX(invoice_date)::date) AS recence_jours,
+campaigniq(#         COUNT(DISTINCT invoice) AS frequence,
+campaigniq(#         ROUND(SUM(total_price)::numeric, 2) AS montant
+campaigniq(#     FROM retail, date_ref d
+campaigniq(#     GROUP BY customer_id
+campaigniq(# ),
+campaigniq-# rfm_scores AS (
+campaigniq(#     SELECT *,
+campaigniq(#         -- Récence : score 5 = achat récent (peu de jours)
+campaigniq(#         NTILE(5) OVER (ORDER BY recence_jours DESC) AS score_r,
+campaigniq(#         -- Fréquence : score 5 = très fréquent
+campaigniq(#         NTILE(5) OVER (ORDER BY frequence ASC) AS score_f,
+campaigniq(#         -- Montant : score 5 = gros dépensier
+campaigniq(#         NTILE(5) OVER (ORDER BY montant ASC) AS score_m
+campaigniq(#     FROM rfm_raw
+campaigniq(# ),
+campaigniq-# rfm_segments AS (
+campaigniq(#     SELECT *,
+campaigniq(#         (score_r::text || score_f::text || score_m::text) AS rfm_code,
+campaigniq(#         CASE
+campaigniq(#             WHEN score_r >= 4 AND score_f >= 4 AND score_m >= 4 THEN 'Champion'
+campaigniq(#             WHEN score_r >= 3 AND score_f >= 3 THEN 'Client fidèle'
+campaigniq(#             WHEN score_r >= 4 AND score_f <= 2 THEN 'Client récent'
+campaigniq(#             WHEN score_r <= 2 AND score_f >= 4 THEN 'À risque'
+campaigniq(#             WHEN score_r = 1 THEN 'Client perdu'
+campaigniq(#             ELSE 'Client ordinaire'
+campaigniq(#         END AS segment
+campaigniq(#     FROM rfm_scores
+campaigniq(# )
+campaigniq-# SELECT segment,
+campaigniq-#     COUNT(*) AS nb_clients,
+campaigniq-#     ROUND(AVG(recence_jours)) AS recence_moy,
+campaigniq-#     ROUND(AVG(frequence)) AS frequence_moy,
+campaigniq-#     ROUND(AVG(montant)::numeric, 0) AS montant_moy
+campaigniq-# FROM rfm_segments
+campaigniq-# GROUP BY segment
+campaigniq-# ORDER BY nb_clients DESC;
+     segment      | nb_clients | recence_moy | frequence_moy | montant_moy
+------------------+------------+-------------+---------------+-------------
+ Client fidèle    |       1394 |          70 |             5 |        1963
+ Client ordinaire |       1331 |         251 |             2 |         618
+ Champion         |       1296 |          19 |            17 |        9343
+ Client perdu     |       1080 |         549 |             1 |         528
+ Client récent    |        430 |          28 |             1 |         879
+ À risque         |        347 |         341 |             8 |        3249
+(6 lignes)
+
+
+campaigniq=# CREATE OR REPLACE VIEW rfm_view AS
+campaigniq-# WITH date_ref AS (
+campaigniq(#     SELECT MAX(invoice_date)::date AS ref FROM retail
+campaigniq(# ),
+campaigniq-# rfm_raw AS (
+campaigniq(#     SELECT
+campaigniq(#         customer_id,
+campaigniq(#         (MAX(d.ref) - MAX(invoice_date)::date) AS recence_jours,
+campaigniq(#         COUNT(DISTINCT invoice) AS frequence,
+campaigniq(#         ROUND(SUM(total_price)::numeric, 2) AS montant,
+campaigniq(#         MAX(country) AS country
+campaigniq(#     FROM retail, date_ref d
+campaigniq(#     GROUP BY customer_id
+campaigniq(# ),
+campaigniq-# rfm_scores AS (
+campaigniq(#     SELECT *,
+campaigniq(#         NTILE(5) OVER (ORDER BY recence_jours DESC) AS score_r,
+campaigniq(#         NTILE(5) OVER (ORDER BY frequence ASC) AS score_f,
+campaigniq(#         NTILE(5) OVER (ORDER BY montant ASC) AS score_m
+campaigniq(#     FROM rfm_raw
+campaigniq(# )
+campaigniq-# SELECT *,
+campaigniq-#     (score_r::text || score_f::text || score_m::text) AS rfm_code,
+campaigniq-#     CASE
+campaigniq-#         WHEN score_r >= 4 AND score_f >= 4 AND score_m >= 4 THEN 'Champion'
+campaigniq-#         WHEN score_r >= 3 AND score_f >= 3 THEN 'Client fidèle'
+campaigniq-#         WHEN score_r >= 4 AND score_f <= 2 THEN 'Client récent'
+campaigniq-#         WHEN score_r <= 2 AND score_f >= 4 THEN 'À risque'
+campaigniq-#         WHEN score_r = 1 THEN 'Client perdu'
+campaigniq-#         ELSE 'Client ordinaire'
+campaigniq-#     END AS segment
+campaigniq-# FROM rfm_scores;
+CREATE VIEW
+campaigniq=#
